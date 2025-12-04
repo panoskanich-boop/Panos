@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Randomiser</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f4f6fb;
+      color: #222;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .app {
+      max-width: 900px;
+      width: 100%;
+      padding: 24px;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 0.9rem;
+      color: #555;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+    }
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+    }
+    label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: inline-block;
+      color: #374151;
+    }
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      resize: vertical;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      padding: 10px;
+      font-size: 0.95rem;
+    }
+    .hint {
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-top: 4px;
+      margin-bottom: 0;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    input[type="number"] {
+      width: 120px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 0.9rem;
+    }
+    button {
+      cursor: pointer;
+      border-radius: 999px;
+      border: none;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: #2563eb;
+      color: #fff;
+      transition: transform 0.05s ease, box-shadow 0.1s ease, background 0.1s ease;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button.secondary {
+      background: #e5e7eb;
+      color: #111827;
+      box-shadow: none;
+    }
+    button:active {
+      transform: translateY(1px);
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .output {
+      margin-top: 12px;
+      border-radius: 10px;
+      border: 1px dashed #d1d5db;
+      padding: 10px;
+      font-size: 0.92rem;
+      background: #f9fafb;
+      max-height: 260px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .groups {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .group-card {
+      background: #eff6ff;
+      border-radius: 12px;
+      padding: 10px;
+      border: 1px solid #bfdbfe;
+      font-size: 0.9rem;
+    }
+    .group-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      color: #1d4ed8;
+    }
+    .selected-student {
+      font-size: 1.4rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 16px;
+      margin-top: 10px;
+      border-radius: 14px;
+      background: #ecfdf5;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+    }
+    .error {
+      color: #b91c1c;
+      font-size: 0.85rem;
+      margin-top: 4px;
+    }
+    @media (max-width: 600px) {
+      .app { padding: 16px; }
+      button { width: 100%; justify-content: center; }
+      .controls { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>Student Randomiser</h1>
+  <p class="subtitle">Shuffle students • Create random groups • Pick one student</p>
+
+  <div class="card">
+    <h2>1. Enter your students</h2>
+    <label for="studentsInput">Students (one per line)</label>
+    <textarea id="studentsInput" placeholder="e.g.
+Maria
+Nikos
+Eleni
+George"></textarea>
+    <p class="hint">You can paste an entire class list here. Empty lines & duplicates are removed automatically.</p>
+    <div id="inputError" class="error" style="display:none;"></div>
+    <div class="controls">
+      <button id="cleanButton" class="secondary" type="button">Clean list</button>
+      <span id="studentCountBadge" style="font-size:0.85rem;color:#555;">0 students</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Randomise order</h2>
+    <button id="randomiseButton" type="button">🔀 Randomise list</button>
+    <div id="randomisedOutput" class="output"></div>
+  </div>
+
+  <div class="card">
+    <h2>3. Make random groups</h2>
+    <label>Group size</label>
+    <div class="controls">
+      <input id="groupSize" type="number" min="2" value="3">
+      <button id="groupButton" type="button">👥 Make groups</button>
+    </div>
+    <div id="groupError" class="error" style="display:none;"></div>
+    <div id="groupsContainer" class="groups"></div>
+  </div>
+
+  <div class="card">
+    <h2>4. Pick one student</h2>
+    <button id="pickButton" type="button">🎯 Pick a student</button>
+    <div id="selectedStudent" class="selected-student" style="display:none;"></div>
+  </div>
+</div>
+
+<script>
+  const studentsInput = document.getElementById('studentsInput');
+  const inputError = document.getElementById('inputError');
+  const studentCountBadge = document.getElementById('studentCountBadge');
+  const randomisedOutput = document.getElementById('randomisedOutput');
+  const groupError = document.getElementById('groupError');
+  const groupsContainer = document.getElementById('groupsContainer');
+  const selectedStudent = document.getElementById('selectedStudent');
+
+  function parseStudents() {
+    const lines = studentsInput.value
+      .split('\n')
+      .map(s => s.trim())
+      .filter(s => s.length > 0);
+
+    const seen = new Set();
+    const unique = [];
+    for (const name of lines) {
+      const key = name.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(name);
+      }
+    }
+    return unique;
+  }
+
+  function updateCount() {
+    const count = parseStudents().length;
+    studentCountBadge.textContent = count === 1 ? "1 student" : count + " students";
+  }
+
+  studentsInput.addEventListener("input", updateCount);
+
+  document.getElementById("cleanButton").onclick = () => {
+    const cleaned = parseStudents();
+    studentsInput.value = cleaned.join("\n");
+    updateCount();
+  };
+
+  document.getElementById("randomiseButton").onclick = () => {
+    const students = parseStudents();
+    if (students.length === 0) {
+      inputError.style.display = "block";
+      inputError.textContent = "Please enter students first.";
+      return;
+    }
+    inputError.style.display = "none";
+
+    const shuffled = students.sort(() => Math.random() - 0.5);
+    randomisedOutput.textContent = shuffled.map((s, i) => `${i + 1}. ${s}`).join("\n");
+  };
+
+  document.getElementById("groupButton").onclick = () => {
+    const students = parseStudents();
+    const size = parseInt(document.getElementById("groupSize").value);
+
+    groupsContainer.innerHTML = "";
+    groupError.style.display = "none";
+
+    if (students.length === 0) {
+      groupError.textContent = "Please enter students first.";
+      groupError.style.display = "block";
+      return;
+    }
+    if (size < 2) {
+      groupError.textContent = "Group size must be at least 2.";
+      groupError.style.display = "block";
+      return;
+    }
+
+    const shuffled = [...students].sort(() => Math.random() - 0.5);
+    for (let i = 0; i < shuffled.length; i += size) {
+      const group = shuffled.slice(i, i + size);
+
+      const div = document.createElement("div");
+      div.className = "group-card";
+      div.innerHTML = `<h3>Group ${Math.floor(i / size) + 1}</h3><ul>${group.map(s => `<li>${s}</li>`).join("")}</ul>`;
+      groupsContainer.appendChild(div);
+    }
+  };
+
+  document.getElementById("pickButton").onclick = () => {
+    const students = parseStudents();
+    if (students.length === 0) return;
+
+    const randomStudent = students[Math.floor(Math.random() * students.length)];
+    selectedStudent.textContent = randomStudent;
+    selectedStudent.style.display = "block";
+  };
+
+  updateCount();
+</script>
+</body>
+</html>
